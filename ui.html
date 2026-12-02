@@ -42,6 +42,9 @@ body { display: flex; flex-direction: column; background: var(--bg); color: var(
 /* 窓を狭めたときは、グループ（区切り線で分けた塊）の境目で折り返す。ボタンの文字は折り返さない */
 #toolbar .group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 6px; padding-right: 10px; margin-right: 10px;
   border-right: 1px solid var(--border); white-space: nowrap; }
+/* 「このアプリについて」は、ほかのボタンと区別するため、一番右に寄せる */
+#toolbar > #btnLic { margin-left: auto; padding: 6px 10px; }
+#toolbar .group:has(+ #btnLic) { border-right: 0; margin-right: 0; padding-right: 0; }
 #toolbar .group:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
 #toolbar button, #toolbar span { white-space: nowrap; }
 #zoombox { display: inline-flex; align-items: center; gap: 4px; }
@@ -222,6 +225,7 @@ button:hover { border-color: var(--accent); }
 #licdlg dl { margin: 0 0 6px; display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; }
 #licdlg dt { color: var(--muted); }
 #licdlg dd { margin: 0; user-select: text; }
+#licdlg a.ext { color: var(--link, #0b66c3); text-decoration: underline; cursor: pointer; }
 #licText { flex: 1; min-height: 0; margin: 8px 0 0; overflow: auto; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
   font: 12px/1.45 Consolas, "BIZ UDGothic", monospace; white-space: pre-wrap; word-break: break-all; user-select: text; }
 #licText[hidden] { display: none; }
@@ -306,8 +310,8 @@ button:hover { border-color: var(--accent); }
   </span>
   <span class="group">
     <button id="btnFont" title="表示フォントと、図（Mermaid）の設定">⚙ 表示設定</button>
-    <button id="btnLic" title="このアプリについて（バージョン・ライセンス）" aria-label="このアプリについて">ⓘ</button>
   </span>
+  <button id="btnLic" title="このアプリについて（バージョン・ライセンス）" aria-label="このアプリについて">ⓘ</button>
 </div>
 <div id="msg" hidden></div>
 <div id="ctx" hidden></div>
@@ -350,7 +354,8 @@ button:hover { border-color: var(--accent); }
     <dl>
       <dt>ライセンス</dt><dd>MIT License</dd>
       <dt>著作権</dt><dd>Copyright (c) 2026 Hidetoshi 'PePe' Amemiya</dd>
-      <dt>公開場所</dt><dd>https://github.com/prismpepe/handy-markdown-viewer</dd>
+      <dt>公開場所</dt><dd><a href="https://github.com/prismpepe/handy-markdown-viewer" class="ext">https://github.com/prismpepe/handy-markdown-viewer</a></dd>
+      <dt>最新版の確認</dt><dd><a href="https://github.com/prismpepe/handy-markdown-viewer/releases/latest" class="ext">https://github.com/prismpepe/handy-markdown-viewer/releases/latest</a></dd>
     </dl>
     <pre id="licText" hidden></pre>
     <div class="row"><button id="licThird">第三者のライセンスを見る</button><span class="grow" style="flex:1"></span><button id="licClose" class="primary">閉じる</button></div>
@@ -1244,6 +1249,7 @@ async function toggleThirdParty() {
 function openLicDlg() { showThirdParty(false); $('licveil').hidden = false; $('licClose').focus(); }
 $('btnLic').onclick = openLicDlg;
 $('licThird').onclick = toggleThirdParty;
+document.querySelectorAll('#licdlg a.ext').forEach(a => a.addEventListener('click', e => { e.preventDefault(); api.open_external(a.getAttribute('href')); }));
 $('licClose').onclick = closeLicDlg;
 $('licveil').addEventListener('mousedown', e => { if (e.target === $('licveil')) closeLicDlg(); });
 document.addEventListener('keydown', e => { if (licDlgOpen() && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLicDlg(); } }, true);
