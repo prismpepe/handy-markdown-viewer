@@ -211,6 +211,16 @@ button:hover { border-color: var(--accent); }
 /* フォントの設定ダイアログ */
 #fveil { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
 #fveil[hidden] { display: none; }
+/* 第三者ライセンスの表示 */
+#lveil { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
+#lveil[hidden] { display: none; }
+#ldlg { background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 16px; width: min(900px, 94vw); height: 86vh; display: flex; flex-direction: column; font: 14px/1.5 "Yu Gothic UI", "Segoe UI", sans-serif; }
+#ldlg h3 { margin: 0 0 6px; }
+#ldlg .hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+#lText { flex: 1; min-height: 0; margin: 0; overflow: auto; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+  font: 12px/1.45 Consolas, "BIZ UDGothic", monospace; white-space: pre-wrap; word-break: break-all; user-select: text; }
+#ldlg .row { display: flex; gap: 8px; margin-top: 10px; }
 #fdlg { background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 10px;
   padding: 14px 16px; width: fit-content; max-width: 94vw; max-height: 90vh; overflow: auto; font: 14px/1.5 "Yu Gothic UI", "Segoe UI", sans-serif; }
 #fdlg h3 { margin: 0 0 6px; }
@@ -289,6 +299,7 @@ button:hover { border-color: var(--accent); }
   </span>
   <span class="group">
     <button id="btnFont" title="表示フォントの名前・大きさを設定する">🔤 フォント</button>
+    <button id="btnLic" title="このアプリが含む第三者のライブラリのライセンスを見る">ⓘ ライセンス</button>
   </span>
 </div>
 <div id="msg" hidden></div>
@@ -324,6 +335,14 @@ button:hover { border-color: var(--accent); }
     <div id="content"><div id="empty"></div></div>
   </div>
 </div>
+</div>
+<div id="lveil" hidden>
+  <div id="ldlg" role="dialog" aria-label="第三者のライセンス">
+    <h3>第三者のライセンス</h3>
+    <p class="hint">このアプリが含む、第三者のライブラリの著作権表示とライセンス文です（配布 zip の THIRD_PARTY_NOTICES.md と同じ内容）。このアプリ自身のライセンスは MIT です。</p>
+    <pre id="lText"></pre>
+    <div class="row"><span class="grow" style="flex:1"></span><button id="lClose" class="primary">閉じる</button></div>
+  </div>
 </div>
 <div id="fveil" hidden>
   <div id="fdlg" role="dialog" aria-label="表示フォントの設定">
@@ -774,7 +793,7 @@ document.addEventListener('dragover', e => e.preventDefault());
 
 // ウィンドウへのドロップ。Python（filedrop.py）が、開くと決まった対象（Markdown ファイル1つ／フォルダー1つ）だけを渡してくる
 async function handleDrop(kind, path) {
-  if (MdPrint.isOpen() || fontDlgOpen()) return;
+  if (MdPrint.isOpen() || (fontDlgOpen() || licDlgOpen())) return;
   if (kind === 'folder') { await switchFolder(path); return; }
   const dir = path.substring(0, path.lastIndexOf('\\'));
   if (!samePath(dir, folder)) await loadFolder(dir, true);
@@ -942,7 +961,7 @@ $('sBar').addEventListener('keydown', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (fontDlgOpen()) { if (e.key === 'Escape') closeFontDlg(); return; }
+  if ((fontDlgOpen() || licDlgOpen())) { if (e.key === 'Escape') closeFontDlg(); return; }
   if (MdPrint.isOpen()) return;
   if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); finder.open(); return; }
   if (e.key === 'F3') { e.preventDefault(); if (!finder.isOpen()) finder.open(); else finder.step(e.shiftKey ? -1 : 1); return; }
@@ -1187,6 +1206,22 @@ $('fMermaid').onchange = async () => {
   mermaidMode = $('fMermaid').value; prefs.mermaid = mermaidMode; api.set_prefs({ mermaid: mermaidMode });
   await redrawKeepingPosition();
 };
+// ---- 第三者のライセンス（実行ファイル単体で配っても、ライセンス表示を読めるようにする）
+const licDlgOpen = () => !$('lveil').hidden;
+function closeLicDlg() { $('lveil').hidden = true; }
+async function openLicDlg() {
+  let t = '';
+  try { t = await api.get_notices(); } catch (e) { t = ''; }
+  $('lText').textContent = t ? t.replace(/<\/?(details|summary)>/g, '') : '第三者のライセンスの文書を読み込めませんでした。配布 zip の THIRD_PARTY_NOTICES.md を見てください。';
+  $('lveil').hidden = false;
+  $('lText').scrollTop = 0;
+  $('lClose').focus();
+}
+$('btnLic').onclick = openLicDlg;
+$('lClose').onclick = closeLicDlg;
+$('lveil').addEventListener('mousedown', e => { if (e.target === $('lveil')) closeLicDlg(); });
+document.addEventListener('keydown', e => { if (licDlgOpen() && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLicDlg(); } }, true);
+
 $('btnFont').onclick = openFontDlg;
 $('fClose').onclick = closeFontDlg;
 $('fveil').addEventListener('mousedown', e => { if (e.target === $('fveil')) closeFontDlg(); });
@@ -1357,7 +1392,7 @@ function renderAuto() { $('btnAuto').classList.toggle('active', autoReload); $('
   ? '自動更新: 入。開いているファイルが他のアプリで保存されたら、表示を自動で更新します（押すと切ります）'
   : '自動更新: 切。押すと、他のアプリでの保存を見つけて、表示を自動で更新します'; }
 async function watchTick() {
-  if (!autoReload || !api || !current || watchBusy || document.hidden || MdPrint.isOpen() || fontDlgOpen()) return;
+  if (!autoReload || !api || !current || watchBusy || document.hidden || MdPrint.isOpen() || (fontDlgOpen() || licDlgOpen())) return;
   watchBusy = true;
   try {
     const now = await api.file_stamp(current);

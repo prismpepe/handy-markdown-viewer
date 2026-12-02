@@ -13,3 +13,9 @@ def test_検索と印刷の部品が入る():
     assert "const MdSearch" in html
     assert "const MdPrint" in html
     assert mdviewer.APP_VERSION in html
+
+
+def test_第三者のライセンス文を画面へ渡せる():
+    """exe 単体で配っても読めるよう、同梱した THIRD_PARTY_NOTICES.md を返す。"""
+    text = mdviewer.Api(None).get_notices()
+    assert "elkjs" in text and "Eclipse Public License" in text
