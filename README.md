@@ -24,6 +24,7 @@ Python と pywebview で作り、描画は Microsoft Edge の WebView2 を使い
 - Mermaid の図（ユースケース図を含む。従来の Mermaid 11 と、新しい Mermaid 12 を同梱し、自動で使い分けます。エージェントフロー図、`layout: grid`・`elk` にも対応）、Vega-Lite のグラフ
 - 数式（` ```math `、`$$ … $$`、文中の `$…$`。KaTeX で組む。ダークモード・印刷・PDF に対応）
 - ローカルの画像（相対パス・絶対パス・`file:///`）
+- Vega-Lite のグラフ（` ```vega-lite `。Handy Chart が付ける幅のヒント `usermeta.aspectRatio`・`usermeta.fluidPanels` を読み、円グラフ・レーダー・バイオリン図・リッジライン・散布図行列などを、枠の幅いっぱいに表示し、ウィンドウの幅を変えると描き直す。このヒントの読み取りは、Handy Markdown Editor / Viewer だけの拡張）
 - **HTML への書き出し**（数式・Mermaid・Vega-Lite・コードの色分け・画像も含めて、1つで完結する HTML ファイルに。ネットがなくても同じ見た目で読める）
 - 印刷と PDF 保存（ページ範囲、用紙・向き・余白・倍率、改ページの指定）
 - 表示倍率、表示設定（フォント、図の Mermaid の版）、ダークモード（Windows の設定に従う）
@@ -71,7 +72,7 @@ python -m venv .venv
 | `printing.py` / `shellreg.py` / `filedrop.py` / `uiprefs.py` | 印刷・PDF、エクスプローラーへの登録、ドロップ、設定の保存 |
 | `vendor/` | 同梱の外部ライブラリ（Mermaid、Vega / Vega-Lite / vega-embed、iconify の `logos` アイコン集） |
 
-設計や仕様は [簡易仕様書](docs/簡易仕様書.md) にあります。Mermaid 11 と 12 の見た目の違いは、[参考資料](docs/参考_Mermaid11と12の見た目の違い.md) にまとめています。
+設計や仕様は [簡易仕様書](docs/簡易仕様書.md)、版ごとの変更は [更新履歴](docs/更新履歴.md) にあります。Mermaid 11 と 12 の見た目の違いは、[参考資料](docs/参考_Mermaid11と12の見た目の違い.md) にまとめています。
 
 ## 補足
 
