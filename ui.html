@@ -301,6 +301,7 @@ button:hover { border-color: var(--accent); }
   <span class="group">
     <button id="btnFolder" class="primary" title="Ctrl+O">📁 フォルダーを開く</button>
     <button id="btnFile" title="Ctrl+Shift+O">📄 ファイルを開く</button>
+    <button id="btnExplorer" title="いま使っているフォルダーを、エクスプローラーで開きます（Ctrl+Shift+E）">🗂</button>
   </span>
   <span class="group">
     <button id="btnSide" title="Ctrl+B">☰ 一覧を隠す</button>
@@ -895,6 +896,14 @@ $('content').addEventListener('click', async e => {
 
 $('btnFolder').onclick = chooseFolder;
 $('btnFile').onclick = chooseFile;
+// いま使っているフォルダー（一覧のフォルダー。無ければ、開いている文書のあるフォルダー）を、エクスプローラーで開く
+async function openInExplorer() {
+  const target = folder || (current ? current.substring(0, current.lastIndexOf('\\')) : null);
+  if (!target) { showMsg('開くフォルダーがありません（先に「フォルダーを開く」か「ファイルを開く」で選んでください）'); return; }
+  const r = await api.open_in_explorer(target);
+  if (r && r.error) showMsg(r.error);
+}
+$('btnExplorer').onclick = openInExplorer;
 $('btnReload').onclick = reload;
 /*DECK_UI_JS*/
 const DECK_HOST = {
@@ -1042,6 +1051,7 @@ document.addEventListener('keydown', e => {
   if (e.altKey && !e.ctrlKey && !e.shiftKey && e.key === 'ArrowLeft') { e.preventDefault(); navGo(-1); return; }
   if (e.altKey && !e.ctrlKey && !e.shiftKey && e.key === 'ArrowRight') { e.preventDefault(); navGo(1); return; }
   if (e.key === 'F5') { e.preventDefault(); reload(); }
+  else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'e') { e.preventDefault(); openInExplorer(); }
   else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); chooseFile(); }
   else if (e.ctrlKey && e.key.toLowerCase() === 'o') { e.preventDefault(); chooseFolder(); }
   else if (e.ctrlKey && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleSide(); }
