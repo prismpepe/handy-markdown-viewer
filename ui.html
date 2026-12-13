@@ -37,6 +37,9 @@ body { display: flex; flex-direction: column; background: var(--bg); color: var(
 #side { width: 320px; min-width: 200px; background: var(--side);
   border-right: 1px solid var(--border); display: flex; flex-direction: column; }
 #side.hidden { display: none; }
+#side.hidden + #sideSplit { display: none; }
+#sideSplit { flex: 0 0 5px; margin-left: -3px; z-index: 2; cursor: col-resize; background: transparent; }
+#sideSplit:hover, #sideSplit.drag { background: var(--accent); }
 #toolbar { display: flex; flex-wrap: wrap; gap: 6px 0; align-items: center; padding: 8px 12px;
   background: var(--side); border-bottom: 1px solid var(--border); }
 /* 窓を狭めたときは、グループ（区切り線で分けた塊）の境目で折り返す。ボタンの文字は折り返さない */
@@ -332,6 +335,7 @@ button:hover { border-color: var(--accent); }
   <div id="count"></div>
   <div id="list"></div>
 </aside>
+<div id="sideSplit" title="ドラッグで一覧の幅を変えます（ダブルクリックで元の幅）"></div>
 <div id="main">
   <div id="top"><span id="navbtns"><button id="btnBack" title="戻る (Alt+←)" disabled>◀</button><button id="btnFwd" title="進む (Alt+→)" disabled>▶</button></span><span id="title"></span><span id="topbtns"><span id="zoombox"><button id="zOut" title="縮小 (Ctrl+−)">−</button><input id="zVal" type="number" min="10" max="500" step="5" value="100" title="倍率(%)を直接入力">%<button id="zIn" title="拡大 (Ctrl++)">＋</button><button id="z100" title="等倍 (Ctrl+0)">100%</button></span><button id="bDeck" title="発表（スライドショー）を始める。水平線（---）でスライドを区切ります">▶ 発表</button><button id="btnPrint" title="Ctrl+P">🖨 印刷／PDF</button><button id="btnHtml" title="いま表示している文書を、1つで完結する HTML ファイルに書き出す（図・グラフ・数式も入ります）">🌐 HTML</button></span></div>
   <div id="sBar" hidden>
@@ -384,6 +388,31 @@ button:hover { border-color: var(--accent); }
 <script>
 let api = null, folder = null, files = [], current = null;
 const $ = id => document.getElementById(id);
+
+// 左の一覧の幅: 境界線をドラッグして変える（ダブルクリックで、既定の幅へ戻す）。幅は設定に覚える
+const SIDE_DEFAULT = 320;
+function setSideWidth(px) {
+  const side = $('side'), k = parseFloat(side.style.zoom) || 1;       // 表示倍率（zoom）がかかっていても、見える幅で測る
+  const total = $('body').getBoundingClientRect().width;
+  const lo = (parseFloat(getComputedStyle(side).minWidth) || 160) * k;        // 一覧の最小幅（見える幅）
+  const w = Math.max(lo, Math.min(px, Math.max(lo, total - 360)));      // 本文に、少なくとも 360px は残す
+  side.style.width = (w / k) + 'px';
+  return Math.round(w / k);
+}
+(function () {
+  const split = $('sideSplit');
+  split.addEventListener('mousedown', e => {
+    e.preventDefault(); split.classList.add('drag');
+    const left = $('side').getBoundingClientRect().left; let last = null;
+    const move = ev => { last = setSideWidth(ev.clientX - left); };
+    const up = () => {
+      split.classList.remove('drag'); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
+      if (last !== null) { prefs.side_width = last; api.set_prefs({ side_width: last }); }
+    };
+    document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+  });
+  split.addEventListener('dblclick', () => { $('side').style.width = ''; delete prefs.side_width; api.set_prefs({ side_width: 0 }); });
+})();
 
 function toggleSide() {
   const h = $('side').classList.toggle('hidden');
@@ -1510,6 +1539,7 @@ window.addEventListener('pywebviewready', async () => {
   initBodySearch();
   autoReload = prefs.auto_reload !== false; renderAuto();
   if (prefs.side_hidden) toggleSide();
+  if (prefs.side_width) setSideWidth(prefs.side_width);
   if (prefs.zoom) setZoom(prefs.zoom.value);
   prefsReady = true;
   await MdPrint.init({
