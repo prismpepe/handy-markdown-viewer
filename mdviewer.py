@@ -36,7 +36,7 @@ import uiprefs
 from sanitize import sanitize
 
 MD_EXTENSIONS = (".md", ".markdown", ".mdown", ".mkd")
-APP_VERSION = "1.21.0"          # 画面上部（ウィンドウのタイトル）などに出すバージョン。ここだけ書き換える
+APP_VERSION = "1.21.1"          # 画面上部（ウィンドウのタイトル）などに出すバージョン。ここだけ書き換える
 APP_TITLE = f"Handy Markdown Viewer v{APP_VERSION}"
 PROG_ID = "MarkdownViewer.File"
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
@@ -51,6 +51,10 @@ OPEN_EXTENSIONS = (
     ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".rtf",
     ".odt", ".ods", ".odp", ".txt", ".csv", ".tsv",
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp",
+    ".zip", ".7z", ".rar",                      # 圧縮（メールの添付など。開いても中身が見えるだけ）
+    ".eml", ".msg",                             # メール
+    ".mp3", ".wav", ".mp4", ".mov",             # 音声・動画
+    ".vsdx", ".dwg", ".ppsx",                   # 図表・図面・スライドショー（マクロなし）
 )
 
 
