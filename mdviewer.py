@@ -239,7 +239,7 @@ class Api:
         self._window = None
         self.md = make_renderer()
         self.start_path = start_path
-        self.start_line, self.start_find = line, find        # 起動引数 --line N / --find 語（Handy Search などから、位置を指定して開く）
+        self.start_line, self.start_find = line, find        # 起動引数 --line N / --find 語（Handy Index などから、位置を指定して開く）
         self._deck = deck.DeckHost(resource_path, lambda: os.path.dirname(settings_path()), lambda patch: self.set_prefs(patch))
         self._mermaid = {}
         self._vendor = {}
