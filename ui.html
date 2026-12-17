@@ -298,6 +298,7 @@ button:hover { border-color: var(--accent); }
   #content .page-break-after { break-after: page; }
   #content .page-break-avoid { break-inside: avoid; }
 }
+#content .jump-flash { outline: 2px solid #f0a020; outline-offset: 2px; background: rgba(240, 160, 32, .15); transition: background 1s; }
 </style>
 </head>
 <body>
@@ -1039,6 +1040,10 @@ async function openHit(rel, hit) {
   finder.open(); bsearch.hitOpened = true;
   const n = finder.count();
   if (!n) { const t = [...document.querySelectorAll('#content [data-line]')].filter(e => parseInt(e.dataset.line, 10) <= hit.line).pop(); if (t) t.scrollIntoView({ block: 'center' }); return; }
+  stepToLine(n, hit.line);
+}
+// 一致（n 個）を順にたどって、指定の行（以前で、いちばん近いブロック）の最初の一致へ移る
+function stepToLine(n, line) {
   if (n > 400) return;                                   // 多すぎるときは、最初の一致のまま
   const lines = [];
   for (let i = 0; i < n; i++) {                           // 一致を順にたどって、含まれているブロックの行を集める
@@ -1046,10 +1051,24 @@ async function openHit(rel, hit) {
     lines.push(cur ? blockLineOf(cur) : -1);
     if (i < n - 1) finder.step(1);
   }
-  const upto = lines.filter(l => l <= hit.line);
+  const upto = lines.filter(l => l <= line);
   const block = upto.length ? Math.max(...upto) : lines[0];
   const best = Math.max(0, lines.indexOf(block));         // その行のブロックの、最初の一致
   while (finder.current() !== best) finder.step(finder.current() > best ? -1 : 1);
+}
+// 起動引数（--line N / --find 語）で開いたとき: 語があれば、その一致（行の近くのもの）へ。語が無い・見つからなければ、行のブロックへ移って、短く強調する
+async function jumpStart(line, find) {
+  if (find) {
+    $('sq').value = find; $('sCase').checked = false; $('sRegex').checked = false;
+    finder.open();
+    const n = finder.count();
+    if (n) { if (line) stepToLine(n, line - 1); return; }
+  }
+  if (!line) return;
+  const t = [...document.querySelectorAll('#content [data-line]')].filter(e => parseInt(e.dataset.line, 10) <= line - 1).pop();
+  if (!t) return;
+  t.scrollIntoView({ block: 'center' });
+  t.classList.add('jump-flash'); setTimeout(() => t.classList.remove('jump-flash'), 2500);
 }
 // ---- 検索（文書の中）
 const finder = MdSearch.create({
@@ -1550,7 +1569,7 @@ window.addEventListener('pywebviewready', async () => {
   const init = await api.get_initial();
   if (init.error) showMsg(init.error);
   if (init.folder) await loadFolder(init.folder, !!init.file);
-  if (init.file) { await openFile(init.file); return; }
+  if (init.file) { await openFile(init.file); if (init.line || init.find) await jumpStart(init.line, init.find); return; }
   showEmpty();
   if (!init.folder && !init.error) await chooseFolder();   // 引数なし: 最初にフォルダーを尋ねる
 });

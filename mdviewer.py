@@ -36,7 +36,7 @@ import uiprefs
 from sanitize import sanitize
 
 MD_EXTENSIONS = (".md", ".markdown", ".mdown", ".mkd")
-APP_VERSION = "1.21.1"          # 画面上部（ウィンドウのタイトル）などに出すバージョン。ここだけ書き換える
+APP_VERSION = "1.22.0"          # 画面上部（ウィンドウのタイトル）などに出すバージョン。ここだけ書き換える
 APP_TITLE = f"Handy Markdown Viewer v{APP_VERSION}"
 PROG_ID = "MarkdownViewer.File"
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
@@ -224,10 +224,11 @@ def initial_dir(initial):
 
 
 class Api:
-    def __init__(self, start_path):
+    def __init__(self, start_path, line=None, find=None):
         self._window = None
         self.md = make_renderer()
         self.start_path = start_path
+        self.start_line, self.start_find = line, find        # 起動引数 --line N / --find 語（Handy Search などから、位置を指定して開く）
         self._deck = deck.DeckHost(resource_path, lambda: os.path.dirname(settings_path()), lambda patch: self.set_prefs(patch))
         self._mermaid = {}
         self._vendor = {}
@@ -250,6 +251,7 @@ class Api:
             elif os.path.isfile(start):
                 result["file"] = start
                 result["folder"] = os.path.dirname(start)
+                result["line"], result["find"] = self.start_line, self.start_find
             else:
                 result["error"] = f"見つかりません: {start}"
         else:
@@ -808,8 +810,9 @@ def main():
         return
 
     import webview
-    start = os.path.abspath(shellreg.clean_path_arg(args[0])) if args else None
-    api = Api(start)
+    opened = shellreg.parse_open_args(args)
+    start = os.path.abspath(opened["path"]) if opened["path"] else None
+    api = Api(start, opened["line"], opened["find"])
     html = build_html()
     # 前回のウィンドウの位置・大きさを戻す（画面の外に出てしまう位置は使わない）
     geo = uiprefs.clean_window(load_settings().get("window"))
