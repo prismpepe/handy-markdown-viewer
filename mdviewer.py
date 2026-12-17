@@ -98,7 +98,7 @@ def is_markdown(path):
     return path.lower().endswith(MD_EXTENSIONS)
 
 
-def scan_markdown(folder, max_seconds=SCAN_SECONDS):
+def scan_markdown(folder, max_seconds=SCAN_SECONDS, top_only=False):
     """フォルダー以下の Markdown を相対パスで返す（サブフォルダーも含む）。(一覧, 途中で打ち切ったか)
 
     ドライブ全体やホームのような巨大なフォルダーを開いても、長く待たされないよう、件数（MAX_FILES）か
@@ -107,8 +107,8 @@ def scan_markdown(folder, max_seconds=SCAN_SECONDS):
     found = []
     deadline = time.monotonic() + max_seconds
     for root, dirs, files in os.walk(folder):
-        dirs[:] = sorted(d for d in dirs
-                         if d not in SKIP_DIRS and not d.startswith("."))
+        dirs[:] = [] if top_only else sorted(d for d in dirs
+                                             if d not in SKIP_DIRS and not d.startswith("."))     # top_only: サブフォルダーは、読まない
         for name in sorted(files):
             if is_markdown(name):
                 rel = os.path.relpath(os.path.join(root, name), folder)
@@ -118,6 +118,17 @@ def scan_markdown(folder, max_seconds=SCAN_SECONDS):
         if time.monotonic() >= deadline:
             return found, True
     return found, False
+
+
+def file_mtimes(folder, files):
+    """一覧の各ファイルの更新日時（秒）。一覧を、新しい順・古い順に並べるため。読めないものは 0。"""
+    out = {}
+    for rel in files:
+        try:
+            out[rel] = os.stat(os.path.join(folder, rel)).st_mtime
+        except OSError:
+            out[rel] = 0
+    return out
 
 
 def list_markdown(folder):
@@ -278,6 +289,13 @@ class Api:
             self._persist_location = True
         return path
 
+    def open_in_other(self, path):
+        """そのファイルを、もう一方のアプリ（Editor）で開く。見つからなければ、探した場所を知らせる。"""
+        if not (isinstance(path, str) and os.path.isfile(path) and is_markdown(path)):
+            return {"error": "開けません: Markdown ファイルではありません"}
+        import otherapp
+        return otherapp.launch("MarkdownEditor.exe", path, label="Editor")
+
     def open_in_new_window(self, path=None):
         """新しいウィンドウ（別のプロセス）で、Markdown ファイルかフォルダーを開く。path が無ければ、空のウィンドウ。
         開けるのは、Markdown ファイルかフォルダーだけ（画面から、任意の実行ファイルなどを起動させない）。"""
@@ -290,7 +308,7 @@ class Api:
             return {"error": "新しいウィンドウを開けませんでした"}
         return {"error": None}
 
-    def search_folder(self, folder, query, case=False, regex=False, overrides=None):
+    def search_folder(self, folder, query, case=False, regex=False, overrides=None, top_only=False):
         """フォルダーの中の Markdown ファイルの本文を探し、一致した行を返す（foldersearch.py）。
         新しい検索が始まったら、前の検索は、そこで取りやめる。"""
         if not (isinstance(folder, str) and os.path.isdir(folder) and isinstance(query, str)):
@@ -298,11 +316,11 @@ class Api:
                     "error": "フォルダーが見つかりません"}
         self._search_id = getattr(self, "_search_id", 0) + 1
         mine = self._search_id
-        files, _ = scan_markdown(folder)
+        files, _ = scan_markdown(folder, top_only=bool(top_only))
         return foldersearch.search(folder, files, query, bool(case), bool(regex), read=read_text,
                                    cancelled=lambda: self._search_id != mine)
 
-    def list_files(self, folder):
+    def list_files(self, folder, top_only=False):
         if not os.path.isdir(folder):
             return {"error": f"フォルダーが見つかりません: {folder}", "files": []}
         if self._persist_location:
@@ -310,8 +328,8 @@ class Api:
             if settings.get("last_folder") != folder:
                 settings["last_folder"] = folder
                 save_settings(settings)
-        files, truncated = scan_markdown(folder)
-        return {"error": None, "files": files, "truncated": truncated}
+        files, truncated = scan_markdown(folder, top_only=bool(top_only))
+        return {"error": None, "files": files, "truncated": truncated, "mtimes": file_mtimes(folder, files)}
 
     @staticmethod
     def file_stamp(path):
