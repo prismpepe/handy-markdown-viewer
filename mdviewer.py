@@ -36,7 +36,7 @@ import uiprefs
 from sanitize import sanitize
 
 MD_EXTENSIONS = (".md", ".markdown", ".mdown", ".mkd")
-APP_VERSION = "1.22.0"          # 画面上部（ウィンドウのタイトル）などに出すバージョン。ここだけ書き換える
+APP_VERSION = "1.22.1"          # 画面上部（ウィンドウのタイトル）などに出すバージョン。ここだけ書き換える
 APP_TITLE = f"Handy Markdown Viewer v{APP_VERSION}"
 PROG_ID = "MarkdownViewer.File"
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
@@ -407,15 +407,32 @@ class Api:
             return {"error": f"開けません: {e}"}
 
     def resolve_link(self, current, href):
-        """文書内の相対リンクを開く先に解決する。Markdown 以外は開かない。"""
-        from urllib.parse import unquote
-        target = unquote(href.split("#")[0])
-        if not target:
-            return None
-        path = os.path.normpath(os.path.join(os.path.dirname(current), target))
-        if os.path.isfile(path) and is_markdown(path):
-            return path
-        return None
+        """文書内のリンクを、開く先の Markdown に解決する。相対パスのほか、file:///C:/… と C:/… も（Handy Index が書き出す出典のリンク）。
+        Markdown 以外は開かない（PDF・Word などは open_local）。"""
+        from urllib.parse import unquote, urlsplit
+        from urllib.request import url2pathname
+        raw = str(href).strip()
+        if re.match(r"(?i)^file:", raw):
+            parts = urlsplit(raw)
+            if parts.netloc not in ("", "localhost"):
+                return None
+            path = url2pathname(unquote(parts.path))
+            if os.name == "nt" and re.match(r"^[\\/][A-Za-z]:", path):
+                path = path[1:]
+            if not re.match(r"^[A-Za-z]:[\\/]", path):
+                return None
+        else:
+            target = unquote(raw.split("#")[0])
+            if not target:
+                return None
+            if re.match(r"^[A-Za-z]:[\\/]", target):
+                path = target
+            elif not current:
+                return None
+            else:
+                path = os.path.join(os.path.dirname(current), target)
+        path = os.path.normpath(path)
+        return path if os.path.isfile(path) and is_markdown(path) else None
 
     def open_local(self, current, href):
         """文書内のローカルファイル（PDF・Word など）へのリンクを、関連づけられたアプリで開く。
