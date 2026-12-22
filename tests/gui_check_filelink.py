@@ -68,6 +68,11 @@ def drive():
         opened.clear()
         js("document.querySelector('#content a[href$=\"mhtml\"]').click()"); time.sleep(1.5)
         check('「開かない」: 開かない', opened, [])
+        js("window.__t = setTimeout; window.setTimeout = (f, ms) => window.__t(f, ms === 15000 ? 1500 : ms); null")          # 15 秒を 0.3 秒に縮めて確かめる
+        js("document.querySelector('#content a[href$=\"mhtml\"]').click()"); time.sleep(.4)
+        check('開けない理由（「開かない」設定）が出る', js("document.getElementById('msg').textContent.includes('設定で')"), True)
+        time.sleep(1.6)
+        check('　その理由は、時間が来ると消える', js("document.getElementById('msg').hidden"), True)
         print('RESULT', sum(results), '/', len(results), flush=True)
     except Exception:
         import traceback; traceback.print_exc()

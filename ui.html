@@ -963,7 +963,7 @@ $('content').addEventListener('click', async e => {
         if (!confirm('「' + r.confirm + '」を、ブラウザーで開きます。\nHTML には、スクリプトが含まれていることがあります。自分で用意した、信頼できるファイルですか？')) return;
         r = await api.open_local(current, href, true);
       }
-      if (r && r.error) showMsg(r.error);
+      if (r && r.error) { showMsg(r.error); const t = r.error; setTimeout(() => { if ($('msg').textContent === t) showMsg(''); }, 15000); }          // 開けない理由は、読めるよう 15 秒出して消す（Editor と同じ）
     }
   }
 });
